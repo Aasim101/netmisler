@@ -1,0 +1,58 @@
+models:
+  qwen_vl: "qwen2-vl-7b"
+  qwen25: "qwen25-7b"
+  yolo: "yolo11x.pt"
+  yolo_pose: "yolo11x-pose.pt"
+  screener_weights: "nova/distillation/weights/best_screener.pt"
+
+vllm:
+  qwen_vl_url: "http://localhost:8100/v1"
+  qwen25_url:  "http://localhost:8101/v1"
+
+sampling:
+  fps_quiet:    0.2
+  fps_active:   1.0
+  fps_critical: 10.0
+  peak_sigma:   2.0
+  window_sec:   3.0
+
+perception:
+  tracker: "bytetrack.yaml"
+  confidence_threshold: 0.35
+  max_entities: 50
+  use_screener: true
+  screener_threshold: 0.35
+
+safety:
+  proximity_thresholds:
+    proximity_critical_m: 1.5
+    proximity_warning_m:  3.0
+    fast_approach_px_per_frame: 15
+    motionless_seconds: 3.0
+    gathering_count: 3
+
+causal:
+  window_seconds: 30.0
+  min_confidence: 0.60
+
+agent:
+  max_iterations: 8
+  temperature: 0.3
+  max_tokens: 1024
+
+rari:
+  kb_path: "nova/rari/kb_data/scenarios.jsonl"
+  index_path: "nova/rari/kb_data/faiss.index"
+  embed_model: "./models/multilingual-e5-large"
+  embed_model_fallback: "intfloat/multilingual-e5-large"
+  top_k: 3
+
+validation:
+  revision_threshold: 0.72
+  max_tokens: 600
+
+output:
+  language: "tr"
+  max_tokens: 2048
+
+zones: {}

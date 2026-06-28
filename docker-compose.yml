@@ -1,0 +1,103 @@
+version: "3.9"
+
+volumes:
+  models:
+  faiss_index:
+  nova_cache:
+
+networks:
+  nova_net:
+    driver: bridge
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: nova_redis
+    restart: unless-stopped
+    networks: [nova_net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s; timeout: 3s; retries: 5
+
+  vllm_vlm:
+    image: vllm/vllm-openai:v0.6.0
+    container_name: nova_vllm_vlm
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+    volumes: [models:/models]
+    command: >
+      --model /models/Qwen2-VL-7B-Instruct
+      --port 8100 --gpu-memory-utilization 0.45
+      --max-model-len 4096 --served-model-name qwen2-vl-7b
+      --trust-remote-code
+    ports: ["8100:8100"]
+    networks: [nova_net]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8100/health"]
+      interval: 10s; retries: 12; start_period: 120s
+
+  vllm_llm:
+    image: vllm/vllm-openai:v0.6.0
+    container_name: nova_vllm_llm
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+    volumes: [models:/models]
+    command: >
+      --model /models/Qwen2.5-7B-Instruct
+      --port 8101 --gpu-memory-utilization 0.45
+      --max-model-len 8192 --served-model-name qwen25-7b
+      --guided-decoding-backend outlines
+    ports: ["8101:8101"]
+    networks: [nova_net]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8101/health"]
+      interval: 10s; retries: 12; start_period: 120s
+
+  api:
+    build: {context: ., dockerfile: Dockerfile}
+    container_name: nova_api
+    environment:
+      - NOVA_MODE=${NOVA_MODE:-full}
+      - VLLM_VL_URL=http://vllm_vlm:8100/v1
+      - VLLM_LLM_URL=http://vllm_llm:8101/v1
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - faiss_index:/app/nova/rari/kb_data
+      - nova_cache:/app/cache
+      - /tmp/nova_uploads:/tmp/nova_uploads
+    ports: ["8000:8000"]
+    networks: [nova_net]
+    depends_on:
+      redis: {condition: service_healthy}
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+  worker:
+    build: {context: ., dockerfile: Dockerfile}
+    container_name: nova_worker
+    environment:
+      - NOVA_MODE=${NOVA_MODE:-full}
+      - VLLM_VL_URL=http://vllm_vlm:8100/v1
+      - VLLM_LLM_URL=http://vllm_llm:8101/v1
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - faiss_index:/app/nova/rari/kb_data
+      - nova_cache:/app/cache
+      - /tmp/nova_uploads:/tmp/nova_uploads
+    networks: [nova_net]
+    depends_on:
+      redis: {condition: service_healthy}
+    command: celery -A api.celery_app worker --loglevel=info --concurrency=2
+
+  dashboard:
+    build: {context: ., dockerfile: Dockerfile}
+    container_name: nova_dashboard
+    environment:
+      - NOVA_MODE=${NOVA_MODE:-demo}
+    volumes: [nova_cache:/app/cache]
+    ports: ["7860:7860"]
+    networks: [nova_net]
+    command: python ui/dashboard.py

@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+*.egg-info/
+
+# Models (too large for git)
+models/
+*.pt
+*.gguf
+*.bin
+*.safetensors
+
+# Runtime
+logs/
+/tmp/
+*.log
+.env
+
+# FAISS index (regenerate with build_kb_index.py)
+nova/rari/kb_data/faiss.index
+
+# Uploads
+/tmp/nova_uploads/
+
+# Cache (rebuild with precompute_demo.py)
+cache/
+
+# Distillation data (large)
+data/
+distillation/frames/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
