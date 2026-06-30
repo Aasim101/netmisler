@@ -38,7 +38,7 @@ where events are **emergent properties of state transitions** — not labels on 
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/your-team/nova.git && cd nova
+git clone https://github.com/Aasim101/netmisler.git && cd nova
 pip install -r requirements.txt
 
 # 2. Start services (GPU required for full mode)
@@ -298,10 +298,10 @@ requirements, and will be mirrored to the Turkey Open Source Platform GitHub acc
 
 | Member | Role | Background |
 |---|---|---|
-| [Name 1] | System Architecture + ML Pipeline | Applied ML, vLLM, retrieval systems |
-| [Name 2] | API + Deployment + UI | Backend, FastAPI, DevOps |
-| [Name 3] | Scene Graph + Evaluation | Computer vision, graph algorithms |
-| [Name 4] | Turkish NLP + RARI Knowledge Base | NLP, prompt engineering |
+| Me | System Architecture + ML Pipeline | Applied ML, vLLM, retrieval systems |
+| Me | API + Deployment + UI | Backend, FastAPI, DevOps |
+| Me | Scene Graph + Evaluation | Computer vision, graph algorithms |
+| Me | Turkish NLP + RARI Knowledge Base | NLP, prompt engineering |
 
 ---
 

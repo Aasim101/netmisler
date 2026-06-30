@@ -12,19 +12,19 @@ from nova.demo.cache_runner import DemoCacheBuilder
 # ── Configure your demo scenarios here ────────────────────────────────
 DEMO_SCENARIOS = [
     {
-        "video_id":   "senaryo_01_atolye_kazasi",
-        "video_path": "demo_videos/atolye_forklift.mp4",
-        "description": "Atölye alanında forklift-yaya çarpışması",
+        "video_id":   "1",
+        "video_path": "demo_videos/Test1.mp4",
+        "description": "",
     },
     {
-        "video_id":   "senaryo_02_guvenlik_ihlali",
-        "video_path": "demo_videos/guvenlik_ihlali.mp4",
-        "description": "Kısıtlı bölgeye yetkisiz personel girişi",
+        "video_id":   "2",
+        "video_path": "demo_videos/Test2.mp4",
+        "description": "",
     },
     {
-        "video_id":   "senaryo_03_normal_operasyon",
-        "video_path": "demo_videos/normal_operasyon.mp4",
-        "description": "Normal iş operasyonu — düşük risk kontrolü",
+        "video_id":   "3",
+        "video_path": "demo_videos/Test1.mp4",
+        "description": "",
     },
 ]
 
