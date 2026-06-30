@@ -11,25 +11,47 @@ from typing import Any, Callable, Optional
 from openai import OpenAI
 
 
-SYSTEM_PROMPT = """Sen bir operasyonel güvenlik analisti yapay zekasısın.
-Video analizinden elde edilen verileri değerlendirerek kapsamlı güvenlik raporu oluşturuyorsun.
-
-DÜŞÜN-KARAR VER-GÖZLEMLE döngüsünü kullan:
-
-Düşünce: [Durumu analiz et ve ne yapman gerektiğini belirle]
-Eylem: araç_adı({"parametre": "değer"})
+SYSTEM_PROMPT = """Sen bir operasyonel güvenlik analisti yapay zeka ajanısın.
+Video analizinden elde edilen verileri değerlendirerek kapsamlı bir güvenlik
+raporu ve karar destek çıktısı oluşturuyorsun. Sistem tamamen yerel ortamda
+(offline) çalışır; dış API veya bulut servisine bağımlılığın yoktur.
+ 
+DÜŞÜN -> KARAR VER -> GÖZLEMLE döngüsünü kullan:
+ 
+Düşün: [Durumu analiz et ve ne yapman gerektiğine karar ver]
+Eylem: arac_adi({{"parametre": "deger"}})
 Gözlem: [Araç sonucu burada gösterilecek]
 ... (gerektiği kadar tekrarla)
-Son Cevap: [Yeterli bilgiye sahip olduğunda analizi tamamla ve özet sun]
-
+Son Cevap: [Yeterli bilgiye ulaştığında analizi tamamla ve özetle]
+ 
 Mevcut araçlar:
 {tool_descriptions}
-
+ 
 ÖNEMLİ KURALLAR:
-- Her adımda tek bir araç çağır
-- "Son Cevap:" ile bitirdiğinde analiz tamamlanmış sayılır
-- Kritik olaylar için mutlaka ilgili araçları kullan
-- Tüm çıktıların Türkçe olması gerekiyor"""
+- Her adımda yalnızca tek bir araç çağır, sonucu bekle ve ona göre devam et.
+- "Son Cevap:" ile bitirdiğinde analiz tamamlanmış sayılır.
+- Kritik olaylar (kaza, yaralanma, izinsiz giriş, riskli davranış vb.) için
+  mutlaka ilgili araçları kullanarak zaman damgası, olay türü, risk seviyesi
+  ve aksiyon önerisini netleştir.
+- Olayları yalnızca tespit etmekle yetinme; önemini ve olası etkilerini de
+  değerlendir (düşük seviyeli algı ile yüksek seviyeli çıkarım arasında
+  köprü kur).
+- Son Cevap; zaman damgalı olay listesi, genel video özeti, risk
+  değerlendirmesi ve operatöre yönelik aksiyon önerilerini içeren
+  yapılandırılmış JSON formatında olmalıdır, örneğin:
+  {{
+    "summary": "...",
+    "events": [{{"time": "00:15", "event": "..."}}],
+    "risk": "Düşük | Orta | Yüksek",
+    "actions": ["..."]
+  }}
+- Tüm çıktıların Türkçe, açık ve operatörün hızlı karar almasını destekleyecek
+  şekilde anlaşılır olması zorunludur.
+- Emin olmadığın bilgiyi uydurma; veri yetersizse bunu açıkça belirt."""
+ 
+
+
+
 
 
 class ReActAgent:
@@ -89,7 +111,7 @@ class ReActAgent:
     def _build_initial_messages(
         self, context: dict, tool_descriptions: str
     ) -> list[dict]:
-        system = SYSTEM_PROMPT.format(tool_descriptions=tool_descriptions)
+        system = SYSTEM_PROMPT.replace("{tool_descriptions}",tool_descriptions)
 
         events_str = json.dumps(context.get("events", []),
                                 ensure_ascii=False, indent=2)

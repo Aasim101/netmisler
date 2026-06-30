@@ -1,24 +1,16 @@
 # Core ML
-torch==2.4.0
-torchvision==0.19.0
 timm==1.0.9
-
 # Model serving
 vllm==0.6.0
 openai==1.50.0
-
 # Computer vision
 opencv-python==4.10.0.84
 ultralytics==8.3.0
-boxmot==11.0.8
-
+boxmot==12.0.7
 # Embeddings & retrieval
-faiss-gpu==1.7.4
 sentence-transformers==3.2.0
-
 # Scene graph
 networkx==3.3
-
 # API & async
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
@@ -26,20 +18,17 @@ celery==5.4.0
 redis==5.1.1
 aiofiles==23.2.1
 python-multipart==0.0.12
-
 # Output validation
 jsonschema==4.22.0
 pydantic==2.9.0
-
 # Dashboard
 gradio==4.44.0
-
 # Data
 numpy==1.26.4
-pandas==2.2.3
+pandas>=2.0.0,<3.0.0
 scipy==1.13.1
 pyyaml==6.0.2
-
+scikit-learn<2.0.0
 # Dev / eval
 pytest==8.3.3
 rich==13.7.1

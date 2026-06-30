@@ -14,22 +14,27 @@ from openai import OpenAI
 
 
 SLOW_TRACK_SYSTEM = (
-    "Sen bir operasyonel güvenlik analisti yapay zekasısın. "
-    "Video karelerini analiz ederek tehlikeli durumları, insan etkileşimlerini "
-    "ve anormal olayları tespit ediyorsun. Yanıtların her zaman Türkçe olmalı."
+    "Sen bir operasyonel güvenlik analisti yapay zeka ajanısın. "
+    "Saha kameralarından gelen video karelerini analiz ederek; kişiler arası "
+    "etkileşimleri, tehlikeli durumları, nesneleri ve anormal olayları "
+    "tespit edersin. Düşük seviyeli algı çıktılarını (nesne/kişi tespiti "
+    "gibi) yüksek seviyeli olay yorumuna dönüştürürsün, yani bağlamsal "
+    "çıkarım yaparsın. Yanıtların daima açık, anlaşılır ve bağlama uygun "
+    "Türkçe olmalıdır. Sadece istenen JSON formatında yanıt ver; JSON "
+    "dışında hiçbir ek metin, açıklama veya yorum ekleme."
 )
-
+ 
 SLOW_TRACK_PROMPT = """Zaman damgası: {timestamp:.1f}s
-
+ 
 Otomatik algılama sonuçları:
 {fast_context}
-
-Bu kare için şu soruları yanıtla (JSON formatında):
+ 
+Bu kare için aşağıdaki soruları yanıtla:
 1. Sahnedeki kişiler arasındaki etkileşim nedir?
-2. Tehlikeli durum veya nesne var mı? Açıkla.
+2. Tehlikeli durum veya nesne var mı? Varsa ne tür bir risk oluşturuyor?
 3. Sahnenin genel bağlamı nedir (normal / anormal)?
-4. Bir önceki kareden dikkat çekici değişiklik var mı?
-
+4. Bir önceki kareye göre dikkat çekici bir değişiklik var mı?
+ 
 Yanıt formatı (SADECE JSON, başka hiçbir şey yazma):
 {{
   "scene_context": "...",
@@ -37,8 +42,14 @@ Yanıt formatı (SADECE JSON, başka hiçbir şey yazma):
   "hazards": ["..."],
   "notable_changes": "...",
   "is_anomalous": true/false,
-  "entities": [{{"id": "...", "description": "...", "interaction": "..."}}]
+  "entities": [
+    {{"id": "...", "description": "...", "interaction": "..."}}
+  ]
 }}"""
+ 
+
+
+
 
 
 class SlowTrackUnderstanding:
