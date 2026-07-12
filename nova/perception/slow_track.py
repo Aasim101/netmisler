@@ -61,15 +61,13 @@ class SlowTrackUnderstanding:
         max_tokens: int = 512,
         temperature: float = 0.2,
         max_image_dim: int = 1024,
+        timeout: float = 15.0,
     ):
-        self.client = OpenAI(base_url=vllm_url, api_key="not-needed")
+        self.client = OpenAI(base_url=vllm_url, api_key="not-needed", timeout=timeout)
         self.model_id = model_id
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.max_image_dim = max_image_dim
-
-        self._total_calls = 0
-        self._error_count = 0
 
     # ── Public API ────────────────────────────────────────────────────
 

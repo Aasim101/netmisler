@@ -48,11 +48,20 @@ class FastTrackPerception:
 
     # ── Public API ────────────────────────────────────────────────────
 
-    def process(self, frame: np.ndarray, timestamp: float) -> dict:
-        """Process one keyframe. Returns structured perception record."""
+    def process(self, frame: np.ndarray, timestamp: float, tier: str = "active") -> dict:
+        """Process one keyframe. Returns structured perception record.
 
-        # Screener gate: skip expensive tracking if frame is clearly normal
-        if self.screener is not None:
+        tier: "critical" | "active" | "quiet" — assigned upstream by
+        AdaptiveTemporalSampler from motion-energy peaks. "critical" frames
+        are never screened out: the sampler already spent a peak-detection
+        pass deciding these matter, and the screener's own heuristic
+        (edge density) has no visibility into *why* a frame was flagged,
+        so it must not be allowed to veto that decision.
+        """
+
+        # Screener gate: skip expensive tracking if frame is clearly normal.
+        # Never applied to "critical" frames — see docstring above.
+        if self.screener is not None and tier != "critical":
             is_anomalous, screen_conf = self.screener.screen(frame)
             if not is_anomalous:
                 result = self._minimal_result(timestamp, screen_conf)

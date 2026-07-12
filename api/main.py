@@ -40,8 +40,13 @@ def _get_pipeline():
     if _pipeline is None:
         import yaml
         from nova.pipeline import NOVAPipeline
+        from nova.config.hardware import apply_hardware_profile
         with open("config/default.yaml") as f:
             config = yaml.safe_load(f)
+        # Same auto-detection as the CLI (main.py): GPU+vLLM, CPU+Ollama,
+        # or neither (deterministic pipeline only). Override with
+        # NOVA_MODE=full|medium|lightweight if auto-detect picks wrong.
+        config = apply_hardware_profile(config)
         _pipeline = NOVAPipeline(config)
     return _pipeline
 

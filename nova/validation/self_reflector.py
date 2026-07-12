@@ -70,8 +70,9 @@ class SelfReflector:
         model_id: str,
         revision_threshold: float = 0.72,
         max_tokens: int = 600,
+        timeout: float = 15.0,
     ):
-        self.client    = OpenAI(base_url=vllm_url, api_key="not-needed")
+        self.client    = OpenAI(base_url=vllm_url, api_key="not-needed", timeout=timeout)
         self.model_id  = model_id
         self.threshold = revision_threshold
         self.max_tokens = max_tokens

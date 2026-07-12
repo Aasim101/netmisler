@@ -8,6 +8,7 @@ models:
 vllm:
   qwen_vl_url: "http://localhost:8100/v1"
   qwen25_url:  "http://localhost:8101/v1"
+  timeout_seconds: 15
 
 sampling:
   fps_quiet:    0.2

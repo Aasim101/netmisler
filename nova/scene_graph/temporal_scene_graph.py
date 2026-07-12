@@ -42,6 +42,10 @@ class SceneEvent:
 
 SEVERITY_WEIGHTS = {"DÜŞÜK": 1, "ORTA": 2, "YÜKSEK": 3, "KRİTİK": 4}
 
+def _fmt_timestamp(t: float) -> str:
+    m, s = divmod(int(t), 60)
+    return f"{m:02d}:{s:02d}"
+
 STATE_LABELS = {
     "person": {
         ("fallen", "supine_motionless", "prone"): "fallen",
@@ -104,9 +108,32 @@ class TemporalSceneGraph:
 
         self.events.extend(new_events)
         return new_events
-
+    
     def get_all_events(self) -> list[dict]:
         return [self._to_dict(e) for e in self.events]
+
+    def get_entity_summary(self) -> list[dict]:
+        """
+        Deterministic roster of every tracked person/vehicle/object.
+        Populated purely from YOLO+tracking data — no LLM/VLM required,
+        so this is always available even when the model backend is down.
+        Directly covers the spec's "identify events, people, and risky
+        situations" requirement at the people/entity level.
+        """
+        out = []
+        for eid, ent in self.entities.items():
+            out.append({
+                "entity_id":      eid,
+                "class":          ent.entity_class,
+                "first_seen":     _fmt_timestamp(ent.first_seen),
+                "last_seen":      _fmt_timestamp(ent.last_seen),
+                "final_state":    ent.current_state,
+                "final_zone":     ent.current_zone,
+                "n_observations": len(ent.state_history),
+            })
+        # Most recently active first — usually most relevant to the operator
+        out.sort(key=lambda e: e["last_seen"], reverse=True)
+        return out
 
     def get_entity_trajectory(
         self, entity_id: str, t_start: float = 0.0, t_end: float = 1e9
@@ -431,10 +458,9 @@ class TemporalSceneGraph:
         )
 
     def _to_dict(self, e: SceneEvent) -> dict:
-        m, s = divmod(int(e.timestamp), 60)
         return {
             "event_id":          e.event_id,
-            "timestamp":         f"{m:02d}:{s:02d}",
+            "timestamp":         _fmt_timestamp(e.timestamp),
             "timestamp_seconds": e.timestamp,
             "event_type":        e.event_type,
             "entities_involved": e.entities,

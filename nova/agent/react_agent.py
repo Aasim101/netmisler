@@ -48,10 +48,6 @@ Mevcut araçlar:
 - Tüm çıktıların Türkçe, açık ve operatörün hızlı karar almasını destekleyecek
   şekilde anlaşılır olması zorunludur.
 - Emin olmadığın bilgiyi uydurma; veri yetersizse bunu açıkça belirt."""
- 
-
-
-
 
 
 class ReActAgent:
@@ -64,8 +60,13 @@ class ReActAgent:
         max_iterations: int = 8,
         temperature: float = 0.3,
         max_tokens: int = 1024,
+        timeout: float = 15.0,
     ):
-        self.client = OpenAI(base_url=vllm_url, api_key="not-needed")
+        # Short timeout matters here: with no server running (e.g. local
+        # CPU testing) the SDK default of 600s would make every iteration
+        # hang for 10 minutes before falling back. 15s is generous for a
+        # live Ollama/vLLM server, short enough to fail fast otherwise.
+        self.client = OpenAI(base_url=vllm_url, api_key="not-needed", timeout=timeout)
         self.model_id = model_id
         self.tools = tool_registry
         self.max_iter = max_iterations
@@ -76,19 +77,40 @@ class ReActAgent:
         """
         Run the ReAct loop on the given video analysis context.
         Returns structured analysis dict.
+
+        If the LLM backend is unreachable (no vLLM/Ollama server running —
+        e.g. local CPU testing without a model server), this degrades
+        gracefully instead of raising: it returns status="unavailable" so
+        the pipeline continues into stages 6-7, which fall back to the
+        deterministic TSG/causal-chain data and rule-based templates.
+        A prior successful iteration's partial reasoning is preserved
+        rather than discarded if the connection drops mid-loop.
         """
         tool_descriptions = self._format_tool_descriptions()
         messages = self._build_initial_messages(context, tool_descriptions)
-        iteration_log = []
+        iteration_log: list[dict] = []
 
         for i in range(self.max_iter):
-            response = self.client.chat.completions.create(
-                model=self.model_id,
-                messages=messages,
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-                stop=["Gözlem:"],
-            )
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model_id,
+                    messages=messages,
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens,
+                    stop=["Gözlem:"],
+                )
+            except Exception as exc:
+                print(f"[ReActAgent] LLM unreachable ({exc}) — "
+                      f"skipping agent reasoning, deterministic pipeline continues")
+                if iteration_log:
+                    # We made partial progress before the connection dropped —
+                    # synthesize from what we have rather than discard it.
+                    synthesis = self._force_synthesis(messages)
+                    return {"analysis": synthesis, "iterations": iteration_log,
+                            "status": "unavailable", "error": str(exc)}
+                return {"analysis": "", "iterations": [], "status": "unavailable",
+                        "error": str(exc)}
+
             assistant_text = response.choices[0].message.content or ""
             messages.append({"role": "assistant", "content": assistant_text})
             iteration_log.append({"iteration": i + 1, "thought": assistant_text})

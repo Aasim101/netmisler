@@ -29,6 +29,7 @@ class NOVAPipeline:
 
     def _init_components(self):
         cfg = self.config
+        llm_timeout = cfg.get("vllm", {}).get("timeout_seconds", 15.0)
 
         # Screener (optional)
         screener = None
@@ -62,6 +63,7 @@ class NOVAPipeline:
         self.slow_track = SlowTrackUnderstanding(
             vllm_url    = cfg["vllm"]["qwen_vl_url"],
             model_id    = cfg["models"]["qwen_vl"],
+            timeout     = llm_timeout,
         )
 
         # Scene graph + CEC
@@ -86,6 +88,7 @@ class NOVAPipeline:
         self._llm_client = OpenAI(
             base_url = cfg["vllm"]["qwen25_url"],
             api_key  = "not-needed",
+            timeout  = llm_timeout,
         )
 
         # Tool registry
@@ -105,6 +108,7 @@ class NOVAPipeline:
             tool_registry  = tool_registry,
             max_iterations = cfg["agent"]["max_iterations"],
             temperature    = cfg["agent"]["temperature"],
+            timeout        = llm_timeout,
         )
 
         # Validator
@@ -112,12 +116,14 @@ class NOVAPipeline:
             vllm_url           = cfg["vllm"]["qwen25_url"],
             model_id           = cfg["models"]["qwen25"],
             revision_threshold = cfg["validation"]["revision_threshold"],
+            timeout            = llm_timeout,
         )
 
         # Output generator
         self.output_gen = OutputGenerator(
             vllm_url  = cfg["vllm"]["qwen25_url"],
             model_id  = cfg["models"]["qwen25"],
+            timeout   = llm_timeout,
         )
 
     # ── Main entry point ──────────────────────────────────────────────
@@ -144,7 +150,7 @@ class NOVAPipeline:
         slow_results: list[dict] = []
 
         for kf in keyframes:
-            fast = self.fast_track.process(kf["frame"], kf["timestamp"])
+            fast = self.fast_track.process(kf["frame"], kf["timestamp"], tier=kf["tier"])
             fast_results.append(fast)
 
             # Slow track: only active/critical non-screened-out frames
@@ -163,7 +169,9 @@ class NOVAPipeline:
             self.tsg.update(fast, slow)
 
         raw_events = self.tsg.get_all_events()
-        print(f"      → {len(raw_events)} events emerged")
+        entity_summary = self.tsg.get_entity_summary()
+        print(f"      → {len(raw_events)} events emerged, "
+              f"{len(entity_summary)} unique entities tracked")
 
         # ── Stage 4: Causal Event Chain ──────────────────────────────
         print("[4/7] Causal Event Chain...")
@@ -195,6 +203,7 @@ class NOVAPipeline:
             events          = raw_events,
             causal_chain    = causal_chain,
             processing_time = time.time() - t_start,
+            entities        = entity_summary,
         )
 
         # ── Stage 7: Self-Reflective Validation ──────────────────────
